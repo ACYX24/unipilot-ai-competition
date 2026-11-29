@@ -4,8 +4,17 @@ import { useState } from "react"
 import { ChevronDown, MessageCircle, NotebookPen } from "lucide-react"
 import { FlowHeader } from "@/components/flow-header"
 import { TeacherScene } from "@/components/teacher-scene"
+import type { OfficeSupplement } from "@/components/teacher-office-art"
+import { Button } from "@/components/ui/button"
 import type { RoomReportResponse, Side } from "@/lib/room-types"
 import { TaskChecklist } from "./task-checklist"
+
+const supplementNotes: OfficeSupplement[] = [
+  ["这点我真不同意！", "先听我把话说完。"],
+  ["这件事我很委屈。", "我也想把话说清。"],
+  ["我不是这个意思！", "那个细节很重要。"],
+  ["这句话让我不舒服。", "我想先说说原因。"],
+]
 
 export function TeacherReport({ reportData, viewerSide }: {
   reportData: RoomReportResponse
@@ -13,6 +22,7 @@ export function TeacherReport({ reportData, viewerSide }: {
 }) {
   const { report, inviteCode } = reportData
   const [action, setAction] = useState<number | null>(null)
+  const [supplement, setSupplement] = useState<OfficeSupplement | null>(null)
   const [completedTasks, setCompletedTasks] = useState(() => report.funTasks.map(() => false))
 
   function toggleTask(index: number) {
@@ -29,12 +39,34 @@ export function TeacherReport({ reportData, viewerSide }: {
         bothSubmitted
       />
       <TeacherScene
-        phase="report"
+        phase={action === null ? "report" : "closing"}
+        supplement={supplement}
         seats={report.summaries.map(({ side, name }) => ({ side, name, submitted: true, isMe: side === viewerSide }))}
+        actions={(
+          <div className="teacher-supplement">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setSupplement(supplement ? null : supplementNotes[Math.floor(Math.random() * supplementNotes.length)])}
+            >
+              {supplement ? "收起这张便签" : "我还想补两句"}
+            </Button>
+            <div role="status">
+              {supplement ? (
+                <blockquote className="teacher-supplement-quote">
+                  <span>{supplement[0]}</span>
+                  <span>{supplement[1]}</span>
+                  <small>示例便签 · 仅本机可见</small>
+                </blockquote>
+              ) : <p>抽一张示例便签，只在本机展示。</p>}
+            </div>
+          </div>
+        )}
       />
       <section className="teacher-report-page teacher-report-overview" aria-labelledby="teacher-perspectives">
         <div className="teacher-observation">
-          <h2 id="teacher-perspectives"><MessageCircle aria-hidden="true" size={23} /> 各自怎么想</h2>
+          <h2 id="teacher-perspectives"><MessageCircle aria-hidden="true" size={23} /> 沟通记录</h2>
           <p>{report.overallComment}</p>
         </div>
         <div className="teacher-perspectives">
@@ -55,17 +87,17 @@ export function TeacherReport({ reportData, viewerSide }: {
           })}
         </div>
         <details className="teacher-details">
-          <summary>哪里可能听岔了 <ChevronDown size={18} aria-hidden="true" /></summary>
+          <summary>可能的理解差异 <ChevronDown size={18} aria-hidden="true" /></summary>
           <ul>
             {report.misunderstandings.map((item, index) => (
               <li key={index}><h3>{item.title}</h3><p>{item.detail}</p></li>
             ))}
           </ul>
-          <p className="teacher-context"><strong>可能的共同点</strong> {report.commonNeeds.join("、")}</p>
+          <p className="teacher-context"><strong>可以一起确认的地方</strong> {report.commonNeeds.join("、")}</p>
         </details>
       </section>
       <section className="teacher-report-page" aria-labelledby="teacher-practice">
-        <h2 id="teacher-practice"><NotebookPen aria-hidden="true" size={23} /> 下次试试怎么说</h2>
+        <h2 id="teacher-practice"><NotebookPen aria-hidden="true" size={23} /> 下一步可以试试</h2>
         <fieldset className="teacher-practice">
           <legend>挑一个你愿意试的小行动</legend>
           {report.suggestions.map((suggestion, index) => (
